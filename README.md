@@ -1,6 +1,6 @@
 # OrbitOps — Durable Browser Execution Runtime & Call-Intent Firewall
 
-[![CI](https://github.com/jimmyallinai/cloud-browser-agent-hub-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmyallinai/cloud-browser-agent-hub-demo/actions/workflows/ci.yml)
+[![CI](https://github.com/jimmyallinai/orbitops/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmyallinai/orbitops/actions/workflows/ci.yml)
 
 **A deterministic execution and security shell for autonomous browser/tool agents.**  
 Foundation models will keep getting better at reading DOMs and planning tasks—what models cannot guarantee on their own is **crash-safe zero-replay checkpointing, indirect prompt-injection isolation, and cryptographic parameter verification before external side effects**.
