@@ -352,22 +352,23 @@ export class DurableRuntime {
     intentId: string,
     approvedBy = 'operator'
   ): Promise<CallIntentRecord> {
-    const row = this.db.sqlite.prepare('SELECT * FROM call_intents WHERE id = ?').get(intentId) as
-      | Record<string, unknown>
-      | undefined;
-    if (!row) throw new Error(`Call Intent not found: ${intentId}`);
-    if (row.status !== 'pending_approval') {
-      throw new Error(`Call Intent ${intentId} cannot be approved from status '${row.status}'`);
-    }
-
-    const payloadJson = String(row.payload_json);
-    const expectedHash = String(row.params_sha256);
-    const actualHash = sha256Hex(payloadJson);
     const now = new Date().toISOString();
+    // Atomically verify hash AND transition pending_approval -> approved inside BEGIN IMMEDIATE.
+    // This eliminates race-condition double-spends when 10+ concurrent approval requests hit at once!
+    const claimed = this.db.withImmediateTx(() => {
+      const fresh = this.db.sqlite.prepare('SELECT * FROM call_intents WHERE id = ?').get(intentId) as
+        | Record<string, unknown>
+        | undefined;
+      if (!fresh) throw new Error(`Call Intent not found: ${intentId}`);
+      if (fresh.status !== 'pending_approval') {
+        throw new Error(`DOUBLE_SPEND_BLOCKED: Call Intent ${intentId} already in status '${fresh.status}'`);
+      }
 
-    // Cryptographic tamper check before execution
-    if (actualHash !== expectedHash) {
-      this.db.withImmediateTx(() => {
+      const payloadJson = String(fresh.payload_json);
+      const expectedHash = String(fresh.params_sha256);
+      const actualHash = sha256Hex(payloadJson);
+
+      if (actualHash !== expectedHash) {
         this.db.sqlite
           .prepare(
             `UPDATE call_intents
@@ -377,10 +378,10 @@ export class DurableRuntime {
           .run(`INTENT_HASH_MISMATCH: expected ${expectedHash}, got ${actualHash}`, now, intentId);
         this.db.sqlite
           .prepare(`UPDATE job_steps SET status = 'blocked', last_error = 'INTENT_HASH_MISMATCH', updated_at = ? WHERE id = ?`)
-          .run(now, String(row.step_id));
+          .run(now, String(fresh.step_id));
         this.db.sqlite
           .prepare(`UPDATE jobs SET status = 'failed', last_error = 'INTENT_HASH_MISMATCH', updated_at = ? WHERE id = ?`)
-          .run(now, String(row.job_id));
+          .run(now, String(fresh.job_id));
         appendAudit(this.db, {
           actor: 'call_intent_gate',
           action: 'intent.tamper_blocked',
@@ -388,19 +389,24 @@ export class DurableRuntime {
           entityId: intentId,
           payload: { expectedHash, actualHash }
         });
-      });
-      throw new Error(`INTENT_HASH_MISMATCH: Call Intent payload was tampered after creation!`);
-    }
+        return { tampered: true as const, expectedHash, actualHash };
+      }
 
-    // Mark approved & Step 4 running
-    this.db.withImmediateTx(() => {
       this.db.sqlite
-        .prepare(`UPDATE call_intents SET status = 'approved', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ?`)
+        .prepare(`UPDATE call_intents SET status = 'approved', approved_by = ?, approved_at = ?, updated_at = ? WHERE id = ? AND status = 'pending_approval'`)
         .run(approvedBy, now, now, intentId);
       this.db.sqlite
         .prepare(`UPDATE job_steps SET status = 'running', execution_count = execution_count + 1, started_at = ?, updated_at = ? WHERE id = ?`)
-        .run(now, now, String(row.step_id));
+        .run(now, now, String(fresh.step_id));
+
+      return { tampered: false as const, fresh, payloadJson, expectedHash };
     });
+
+    if (claimed.tampered) {
+      throw new Error(`INTENT_HASH_MISMATCH: Call Intent payload was tampered after creation!`);
+    }
+
+    const { fresh: row, payloadJson, expectedHash } = claimed;
 
     // Respect Global External Sink Kill Switch (route non-local URLs to sandbox sink when disabled)
     const rawTarget = String(row.target_url);
