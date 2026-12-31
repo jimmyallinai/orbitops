@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OrbitOps — Durable Browser Execution Runtime & Call-Intent Firewall</title>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --card2:#182235; --border:#25334d; --text:#e6edf7; --muted:#8ea1bf; --accent:#06b6d4; --green:#10b981; --amber:#f59e0b; --red:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+    .wrap { max-width:1040px; margin:0 auto; padding:36px 20px 64px; }
+    .hero { display:flex; flex-direction:column; gap:14px; padding-bottom:28px; border-bottom:1px solid var(--border); }
+    .badges { display:flex; gap:8px; flex-wrap:wrap; }
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--card2); border:1px solid var(--border); }
+    .pill.green { color:#6ee7b7; border-color:rgba(16,185,129,.45); background:rgba(16,185,129,.12); }
+    .pill.cyan { color:#67e8f9; border-color:rgba(6,182,212,.45); background:rgba(6,182,212,.12); }
+    .pill.red { color:#fca5a5; border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.12); }
+    h1 { margin:0; font-size:32px; letter-spacing:-0.02em; }
+    h2 { margin:28px 0 12px; font-size:20px; }
+    p { margin:0; color:var(--muted); }
+    .btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+    a.btn { text-decoration:none; padding:9px 16px; border-radius:8px; font-weight:600; font-size:13px; border:1px solid var(--border); color:var(--text); background:var(--card2); }
+    a.btn.primary { background:#0891b2; border-color:#0891b2; color:#fff; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-top:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    .card h3 { margin:0 0 6px; font-size:15px; }
+    pre { background:#060a11; border:1px solid var(--border); border-radius:8px; padding:14px; overflow-x:auto; font-size:12px; color:#cbd5e1; margin:10px 0 0; }
+    .note { margin-top:18px; padding:12px 14px; border-radius:8px; border:1px solid rgba(6,182,212,.4); background:rgba(6,182,212,.08); font-size:13px; color:#a5f3fc; }
+    .stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:16px; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    .stat .val { font-size:24px; font-weight:700; color:#fff; }
+    .stat .lbl { font-size:12px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="badges">
+        <span class="pill green">CI Passing · 5/5 Chaos &amp; Replay Tests</span>
+        <span class="pill cyan">TypeScript · Playwright · SQLite WAL</span>
+        <span class="pill red">DOM Indirect Injection Firewall</span>
+      </div>
+      <h1>OrbitOps — Durable Browser Runtime &amp; Call-Intent Firewall</h1>
+      <p>
+        A deterministic execution and security shell for autonomous browser/tool agents: step-level crash-safe SQLite WAL checkpoints (verified zero replay),
+        DOM indirect prompt-injection quarantine, SHA-256 tamper-proof Call Intents (<code>INTENT_HASH_MISMATCH</code>), and <code>UNCERTAIN</code> timeout locking.
+      </p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/jimmyallinai/cloud-browser-agent-hub-demo">View Source &amp; CI on GitHub</a>
+        <a class="btn" href="https://jimmyallinai.github.io/revpilot-ai/">See Companion Project: RevPilot AI</a>
+        <a class="btn" href="https://github.com/jimmyallinai">More Projects (@jimmyallinai)</a>
+      </div>
+      <div class="note">
+        <strong>Architecture Showcase Page:</strong> OrbitOps runs a real Fastify API, Playwright headless browser engine, SQLite WAL durable runtime, and built-in chaos target portals (<code>/sandbox-portal/pricing</code>, <code>/flaky</code>, <code>/poisoned</code>). Run it locally in one command below.
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="val">runs = 1</div><div class="lbl">Zero replay of completed steps after mid-job crash</div></div>
+      <div class="stat"><div class="val">504 → OK</div><div class="lbl">Recoverable gateway timeout resume</div></div>
+      <div class="stat"><div class="val">Quarantined</div><div class="lbl">Hidden DOM &amp; HTML comment prompt injections stripped</div></div>
+      <div class="stat"><div class="val">SHA-256</div><div class="lbl">Cryptographic Call-Intent tamper detection</div></div>
+    </div>
+
+    <h2>Execution &amp; Security Pipeline</h2>
+    <pre><code>[Target Portal / Live URL]
+        │
+        ▼  Step 1 (READ · Playwright Headless Chromium / HTTP DOM + dom_sha256)
+[Durable Step Checkpoint Engine (SQLite WAL + BEGIN IMMEDIATE)]
+        │  * Mid-step crash or HTTP 504 -&gt; resumes from exact checkpoint (0 replay)
+        ▼  Step 2 (IDEMPOTENT_WRITE · DOM Indirect Prompt Injection Firewall)
+[Untrusted DOM Quarantine &amp; Structured Extractor]
+        │  * Strips hidden display:none / HTML comment injections &amp; exfil directives
+        ▼  Step 3 (RECEIPT_REQUIRED · Call-Intent Gate)
+[SHA-256 Call Intent (params_sha256) -&gt; Awaiting Human Approval]
+        │  * Re-hashes payload right before dispatch; blocks tampering (INTENT_HASH_MISMATCH)
+        ▼  Step 4 (EXTERNAL_SINK · Webhook Dispatch / RevPilot AI Bridge)
+[Verified Receipt OR UNCERTAIN Lock on Timeout] + [SHA-256 Hash-Chained Audit Log]</code></pre>
+
+    <h2>Run Locally in One Command</h2>
+    <pre><code>git clone https://github.com/jimmyallinai/cloud-browser-agent-hub-demo.git
+cd cloud-browser-agent-hub-demo
+pnpm install &amp;&amp; pnpm build &amp;&amp; pnpm start
+# Opens Control Room UI + Built-in Chaos Portals at http://127.0.0.1:3002
+# Run Chaos &amp; Replay test suite:
+pnpm test</code></pre>
+  </div>
+</body>
+</html>
